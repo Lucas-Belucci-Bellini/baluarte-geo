@@ -20,6 +20,7 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const CONTRATO_SUPORTADO = '1.0.0';
 const PESOS = ['leve', 'pesado'];
+const NATUREZAS = ['paginas', 'biblioteca'];
 
 /* Os domínios aprovados (#406 + decisões). `precisa` só aceita nome daqui —
  * é o que impede uma dependência inventada de passar batida. */
@@ -71,10 +72,17 @@ const conferirRota = (r, onde, exigirLoad) => {
 if (!Array.isArray(m.rotas)) falhar('rotas: precisa ser array (use [] se ainda não extraiu nada)');
 else m.rotas.forEach((r) => conferirRota(r, 'rotas', true));
 
-/* Domínio sem rota e sem plano é peso morto no mapa. */
+/* Natureza: quatro domínios (core, data, infra, docs) são consumidos, não
+ * navegados. Sem essa distinção, "biblioteca" e "ainda não extraiu nada"
+ * ficariam indistinguíveis — e nenhum dos dois poderia ser cobrado. */
 const planejado = Array.isArray(m.planejado) ? m.planejado : [];
-if ((m.rotas?.length ?? 0) === 0 && planejado.length === 0) {
-  falhar('domínio sem rota publicada e sem `planejado` — ou publica, ou declara o que vem');
+if (!NATUREZAS.includes(m.natureza)) {
+  falhar(`natureza: "${m.natureza}" fora de ${NATUREZAS.join('|')}`);
+} else if (m.natureza === 'biblioteca') {
+  if ((m.rotas?.length ?? 0) > 0) falhar('natureza biblioteca não publica rota — rota aqui é erro de contrato');
+  if (planejado.length > 0) falhar('natureza biblioteca não tem `planejado` — ela nunca vai publicar tela');
+} else if ((m.rotas?.length ?? 0) === 0 && planejado.length === 0) {
+  falhar('domínio de páginas sem rota publicada e sem `planejado` — ou publica, ou declara o que vem');
 }
 planejado.forEach((r) => conferirRota(r, 'planejado', false));
 
@@ -106,7 +114,7 @@ for (const gancho of ['iniciar', 'parar']) {
 }
 
 /* Relatório. */
-console.log(`${pkg.name} — manifesto (contrato ${m.contrato})`);
+console.log(`${pkg.name} — manifesto (contrato ${m.contrato} · ${m.natureza})`);
 console.log(`  rotas publicadas ........... ${m.rotas?.length ?? 0}`);
 console.log(`  rotas planejadas ........... ${planejado.length}`);
 console.log(`  eventos .................... emite ${m.eventos?.emite?.length ?? 0} · escuta ${m.eventos?.escuta?.length ?? 0}`);

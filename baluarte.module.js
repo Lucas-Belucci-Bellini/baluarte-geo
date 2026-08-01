@@ -13,6 +13,7 @@ export default {
   nome: 'geo',
   versao: '0.1.0',
   contrato: '1.0.0',
+  natureza: 'paginas',
 
   /* Vazio de propósito: nada foi extraído ainda. Declarar rota que não existe
    * seria o orquestrador prometendo tela que quebra ao abrir. Cada entrada
